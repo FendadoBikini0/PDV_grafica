@@ -10,7 +10,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
+import org.springframework.ui.ExtendedModelMap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.argThat;
@@ -104,5 +107,42 @@ class ProdutoControllerTest {
         produto.setId(1L);
         produto.setNome("Produto");
         return produto;
+    }
+
+    @Test
+    void salvarProdutoComCodigoDuplicadoRetornaErroSemSalvar() {
+        Produto produto = new Produto();
+        produto.setNome("Caneca");
+        produto.setCodigo("CAN-001");
+        produto.setPreco(new BigDecimal("29.90"));
+        produto.setEstoque(10);
+
+        when(produtoRepository.existsByCodigoAndAtivoTrue("CAN-001")).thenReturn(true);
+        when(produtoRepository.findByAtivoTrue()).thenReturn(List.of());
+
+        ExtendedModelMap model = new ExtendedModelMap();
+        String view = produtoController.salvar(produto, model);
+
+        assertEquals("produtos", view);
+        assertEquals("Já existe um produto cadastrado com esse código.", model.getAttribute("erro"));
+        verify(produtoRepository, never()).save(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void salvarProdutoValidoNormalizaCamposERedireciona() {
+        Produto produto = new Produto();
+        produto.setNome("  Caneca Branca  ");
+        produto.setCodigo("  CAN-002  ");
+        produto.setPreco(new BigDecimal("25.00"));
+        produto.setEstoque(15);
+
+        when(produtoRepository.existsByCodigoAndAtivoTrue("CAN-002")).thenReturn(false);
+
+        String view = produtoController.salvar(produto, new ExtendedModelMap());
+
+        assertEquals("redirect:/produtos", view);
+        assertEquals("Caneca Branca", produto.getNome());
+        assertEquals("CAN-002", produto.getCodigo());
+        verify(produtoRepository).save(produto);
     }
 }

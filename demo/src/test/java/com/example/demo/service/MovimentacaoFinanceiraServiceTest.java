@@ -214,16 +214,16 @@ class MovimentacaoFinanceiraServiceTest {
 	@Test
 	void listaSomenteAsDezMovimentacoesMaisRecentesSemApagarAsDemais() {
 		List<MovimentacaoFinanceira> movimentacoes =
-				java.util.stream.IntStream.range(0, 12)
+				java.util.stream.IntStream.range(0, 10)
 						.mapToObj(indice -> criarMovimentacao())
 						.toList();
-		when(repository.findAll(any(Sort.class))).thenReturn(movimentacoes);
+		when(repository.findTop10ByOrderByDataDesc()).thenReturn(movimentacoes);
 
 		List<MovimentacaoFinanceira> recentes = service.listarRecentes();
 
 		assertEquals(10, recentes.size());
-		assertEquals(movimentacoes.subList(0, 10), recentes);
-		verify(repository).findAll(Sort.by(Sort.Direction.DESC, "data"));
+		assertSame(movimentacoes, recentes);
+		verify(repository).findTop10ByOrderByDataDesc();
 	}
 
 	@Test
