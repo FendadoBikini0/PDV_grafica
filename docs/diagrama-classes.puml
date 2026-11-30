@@ -1,4 +1,3 @@
-
 @startuml
 title DigitalVX - Diagrama de Classes
 
@@ -20,6 +19,18 @@ class Funcionario {
   + registrarPedido(pedido: Pedido)
 }
 
+enum Perfil {
+  ADMINISTRADOR
+  ATENDENTE
+}
+
+class Usuario {
+  - id: Long
+  - login: String
+  - senha: String
+  - perfil: Perfil
+}
+
 class Pedido {
   - id: Long
   - numero: String
@@ -28,7 +39,6 @@ class Pedido {
   - total: BigDecimal
   + calcularTotal(): BigDecimal
   + adicionarItem(item: ItemPedido)
-  + fechar()
 }
 
 class ItemPedido {
@@ -44,6 +54,7 @@ class Produto {
   - codigo: String
   - preco: BigDecimal
   - estoque: Integer
+  - ativo: boolean
 }
 
 class Servico {
@@ -60,8 +71,27 @@ class Pagamento {
   - forma: String
 }
 
+enum TipoMovimentacao {
+  ENTRADA
+  SAIDA
+}
+
+class MovimentacaoFinanceira {
+  - id: Long
+  - descricao: String
+  - categoria: String
+  - tipo: TipoMovimentacao
+  - valor: BigDecimal
+  - data: LocalDateTime
+  - origem: String
+  - referenciaId: Long
+}
+
 Pessoa <|-- Cliente
 Pessoa <|-- Funcionario
+
+Usuario "0..1" -- "1" Funcionario : vincula
+Usuario --> Perfil : possui
 
 Cliente "1" -- "0..*" Pedido : realiza
 Funcionario "1" -- "0..*" Pedido : registra
@@ -71,6 +101,7 @@ ItemPedido "0..*" --> "0..1" Produto : produto
 ItemPedido "0..*" --> "0..1" Servico : serviço
 
 Pedido "1" -- "0..*" Pagamento : recebe
+MovimentacaoFinanceira --> TipoMovimentacao : classifica
 
 note right of ItemPedido
   Cada item deve estar associado

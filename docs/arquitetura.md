@@ -76,12 +76,24 @@ As páginas são implementadas com Thymeleaf, HTML e CSS. Os templates apresenta
 
 ## 4. Fluxo de uma requisição
 
+```mermaid
+flowchart LR
+    Browser["Navegador"] --> Security["Spring Security"]
+    Security --> Controller["Controllers (Spring MVC)"]
+    Controller --> Service["Services (Regras de negócio)"]
+    Controller --> Repo["Repositories (Spring Data JPA)"]
+    Service --> Repo
+    Repo --> DB[("PostgreSQL / H2")]
+    Controller --> View["Templates Thymeleaf"]
+    View --> Browser
+```
+
 1. O usuário acessa uma página pelo navegador.
 2. O Spring Security verifica a autenticação e as permissões aplicáveis.
 3. A requisição chega ao controller correspondente.
 4. O controller executa a operação necessária, utilizando serviços e repositórios.
 5. O Spring Data JPA e o Hibernate realizam as operações no PostgreSQL.
-6. O resultado é apresentado ao usuário por meio das páginas Thymeleaf.
+6. O resultado é apresentado ao usuário por meio das páginas Thymeleaf (com layout compartilhado em `templates/fragments/layout.html`).
 
 ## 5. Persistência e regras de negócio
 

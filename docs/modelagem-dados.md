@@ -54,6 +54,29 @@ Representa uma movimentação financeira registrada manualmente. Armazena inform
 
 ## 3. Relacionamentos
 
+```mermaid
+erDiagram
+    PESSOA ||--o| CLIENTE : especializa
+    PESSOA ||--o| FUNCIONARIO : especializa
+    FUNCIONARIO ||--o| USUARIO : possui
+    CLIENTE ||--o{ PEDIDO : realiza
+    FUNCIONARIO ||--o{ PEDIDO : registra
+    PEDIDO ||--|{ ITEM_PEDIDO : contem
+    PRODUTO ||--o{ ITEM_PEDIDO : referencia
+    SERVICO ||--o{ ITEM_PEDIDO : referencia
+    PEDIDO ||--o{ PAGAMENTO : recebe
+    MOVIMENTACAO_FINANCEIRA {
+        bigint id PK
+        varchar descricao
+        varchar categoria
+        varchar tipo
+        numeric valor
+        timestamp data
+        varchar origem
+        bigint referencia_id
+    }
+```
+
 - `Cliente` e `Funcionario` são especializações de `Pessoa`.
 - Um cliente pode possuir vários pedidos.
 - Um funcionário pode ser responsável por vários pedidos.
