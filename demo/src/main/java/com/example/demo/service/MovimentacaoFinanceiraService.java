@@ -74,10 +74,7 @@ public class MovimentacaoFinanceiraService {
 
 	@Transactional(readOnly = true)
 	public List<MovimentacaoFinanceira> listarRecentes() {
-		return repository.findAll(Sort.by(Sort.Direction.DESC, "data"))
-				.stream()
-				.limit(10)
-				.toList();
+		return repository.findTop10ByOrderByDataDesc();
 	}
 
 	@Transactional(readOnly = true)

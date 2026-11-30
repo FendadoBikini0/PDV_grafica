@@ -157,7 +157,7 @@ public class PedidoController {
     }
 
     private void prepararModelo(Model model, PedidoForm pedidoForm) {
-        List<Pedido> pedidos = pedidoRepository.findAll();
+        List<Pedido> pedidos = pedidoRepository.findAllByOrderByDataDesc();
         model.addAttribute("pedidoForm", pedidoForm);
         model.addAttribute("pedidos", pedidos);
         model.addAttribute("totalPedidos", pedidos.size());

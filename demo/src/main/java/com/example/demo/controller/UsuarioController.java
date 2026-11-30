@@ -73,7 +73,7 @@ public class UsuarioController {
 
     private void carregarFuncionarios(Model model) {
         model.addAttribute(
-                "funcionarios", funcionarioRepository.findAll());
+                "funcionarios", funcionarioRepository.findSemUsuario());
         model.addAttribute("perfis", Perfil.values());
     }
 }

@@ -24,7 +24,7 @@ public class EstoqueController {
         model.addAttribute("totalProdutos", produtos.size());
 
         long estoqueBaixo = produtos.stream()
-                .filter(p -> p.getEstoque() != null && p.getEstoque() <= 5)
+                .filter(p -> p.getEstoque() != null && p.getEstoque() > 0 && p.getEstoque() <= 5)
                 .count();
 
         model.addAttribute("estoqueBaixo", estoqueBaixo);

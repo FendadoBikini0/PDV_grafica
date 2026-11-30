@@ -29,21 +29,29 @@ public class AdminBootstrapService {
     public void criarAdministrador(
             String login, String senha, String nome, String email) {
 
+        if (isBlank(login) || isBlank(senha) || isBlank(nome) || isBlank(email)) {
+            return;
+        }
+
         if (usuarioRepository.count() > 0) {
             return;
         }
 
         Funcionario funcionario = new Funcionario();
-        funcionario.setNome(nome);
-        funcionario.setEmail(email);
+        funcionario.setNome(nome.trim());
+        funcionario.setEmail(email.trim());
         funcionario = funcionarioRepository.save(funcionario);
 
         Usuario usuario = new Usuario();
-        usuario.setLogin(login);
+        usuario.setLogin(login.trim());
         usuario.setSenha(passwordEncoder.encode(senha));
         usuario.setPerfil(Perfil.ADMINISTRADOR);
         usuario.setFuncionario(funcionario);
 
         usuarioRepository.save(usuario);
+    }
+
+    private static boolean isBlank(String valor) {
+        return valor == null || valor.isBlank();
     }
 }

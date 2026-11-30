@@ -62,8 +62,15 @@ public class FuncionarioController {
             return "funcionarios";
         }
 
+        String emailTrimmed = funcionario.getEmail().trim();
+        if (!emailTrimmed.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+            model.addAttribute("funcionarios", funcionarioRepository.findAll());
+            model.addAttribute("erro", "Informe um e-mail válido.");
+            return "funcionarios";
+        }
+
         funcionario.setNome(funcionario.getNome().trim());
-        funcionario.setEmail(funcionario.getEmail().trim());
+        funcionario.setEmail(emailTrimmed);
 
         if (funcionario.getNumero() != null) {
             funcionario.setNumero(funcionario.getNumero().trim());

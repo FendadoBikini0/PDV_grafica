@@ -43,8 +43,15 @@ public class ClienteController {
             return "clientes";
         }
 
+        String emailTrimmed = cliente.getEmail().trim();
+        if (!emailTrimmed.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+            model.addAttribute("clientes", clienteRepository.findAll());
+            model.addAttribute("erro", "Informe um e-mail válido.");
+            return "clientes";
+        }
+
         cliente.setNome(cliente.getNome().trim());
-        cliente.setEmail(cliente.getEmail().trim());
+        cliente.setEmail(emailTrimmed);
         if (cliente.getNumero() != null) {
             cliente.setNumero(cliente.getNumero().trim());
         }

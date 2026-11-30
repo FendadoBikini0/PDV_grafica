@@ -14,6 +14,8 @@ import com.example.demo.entity.TipoMovimentacao;
 public interface MovimentacaoFinanceiraRepository
 		extends JpaRepository<MovimentacaoFinanceira, Long> {
 
+	List<MovimentacaoFinanceira> findTop10ByOrderByDataDesc();
+
 	@Query("""
 		SELECT COALESCE(SUM(m.valor), 0)
 		FROM MovimentacaoFinanceira m
