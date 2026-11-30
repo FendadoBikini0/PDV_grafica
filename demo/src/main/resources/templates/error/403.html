@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acesso negado | DigitalVX</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="error-shell">
+    <main class="error-card">
+        <span class="error-code">Erro 403</span>
+        <h1>Acesso não permitido</h1>
+        <p>Você não possui permissão para acessar esta área do sistema. Caso precise de acesso, procure um administrador.</p>
+        <a class="button button-primary" th:href="@{/}">Voltar ao painel inicial</a>
+    </main>
+</body>
+</html>

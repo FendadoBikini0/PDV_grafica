@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+
+<aside class="sidebar" th:fragment="sidebar(activePage)">
+    <a class="brand" th:href="@{/}">
+        <span class="brand-mark">D</span>
+        <span>Digital<span class="brand-accent">VX</span><small>GESTÃO COMERCIAL</small></span>
+    </a>
+    <p class="nav-heading">MENU PRINCIPAL</p>
+    <nav class="main-nav" aria-label="Menu principal">
+        <a class="nav-link" th:classappend="${activePage == 'home'} ? ' active'"
+           th:attr="aria-current=${activePage == 'home'} ? 'page' : null"
+           th:href="@{/}"><span class="nav-icon">▦</span>Visão geral</a>
+        <a class="nav-link" th:classappend="${activePage == 'clientes'} ? ' active'"
+           th:attr="aria-current=${activePage == 'clientes'} ? 'page' : null"
+           th:href="@{/clientes}"><span class="nav-icon">♙</span>Clientes</a>
+        <a class="nav-link" th:classappend="${activePage == 'funcionarios'} ? ' active'"
+           th:attr="aria-current=${activePage == 'funcionarios'} ? 'page' : null"
+           th:href="@{/funcionarios}"><span class="nav-icon">♙</span>Funcionários</a>
+        <a class="nav-link" th:classappend="${activePage == 'produtos'} ? ' active'"
+           th:attr="aria-current=${activePage == 'produtos'} ? 'page' : null"
+           th:href="@{/produtos}"><span class="nav-icon">▧</span>Produtos</a>
+        <a class="nav-link" th:classappend="${activePage == 'estoque'} ? ' active'"
+           th:attr="aria-current=${activePage == 'estoque'} ? 'page' : null"
+           th:href="@{/estoque}"><span class="nav-icon">▤</span>Estoque</a>
+        <a class="nav-link" th:classappend="${activePage == 'servicos'} ? ' active'"
+           th:attr="aria-current=${activePage == 'servicos'} ? 'page' : null"
+           th:href="@{/servicos}"><span class="nav-icon">◇</span>Serviços</a>
+        <a class="nav-link" th:classappend="${activePage == 'pedidos'} ? ' active'"
+           th:attr="aria-current=${activePage == 'pedidos'} ? 'page' : null"
+           th:href="@{/pedidos}"><span class="nav-icon">▤</span>Pedidos e vendas</a>
+        <a class="nav-link" th:classappend="${activePage == 'usuarios'} ? ' active'"
+           th:attr="aria-current=${activePage == 'usuarios'} ? 'page' : null"
+           th:href="@{/usuarios}" sec:authorize="hasRole('ADMINISTRADOR')">
+            <span class="nav-icon">♙</span>Usuários
+        </a>
+        <a class="nav-link" href="#" sec:authorize="!hasRole('ADMINISTRADOR')"
+           onclick="alert('Você não tem permissão para acessar essa aba.'); return false;">
+            <span class="nav-icon">♙</span>Usuários
+        </a>
+        <a class="nav-link" th:classappend="${activePage == 'financeiro'} ? ' active'"
+           th:attr="aria-current=${activePage == 'financeiro'} ? 'page' : null"
+           th:href="@{/financeiro}"><span class="nav-icon">◇</span>Financeiro</a>
+    </nav>
+    <div class="sidebar-bottom">
+        <div class="sidebar-status">
+            <span class="status-dot"></span>
+            <span>Sistema operacional<small>DigitalVX PDV</small></span>
+        </div>
+        <form class="sidebar-logout-form" th:action="@{/logout}" method="post">
+            <button type="submit" class="sidebar-logout-button" title="Sair do sistema">Sair</button>
+        </form>
+    </div>
+</aside>
+
+<footer class="page-footer" th:fragment="footer">
+    DigitalVX <span>·</span> Gestão simples para o seu negócio
+</footer>
+
+</body>
+</html>

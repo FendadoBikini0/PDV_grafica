@@ -8,34 +8,7 @@
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body class="app-shell">
-    <aside class="sidebar">
-        <a class="brand" th:href="@{/}">
-            <span class="brand-mark">D</span>
-            <span>Digital<span class="brand-accent">VX</span><small>GESTÃO COMERCIAL</small></span>
-        </a>
-        <p class="nav-heading">MENU PRINCIPAL</p>
-        <nav class="main-nav" aria-label="Menu principal">
-            <a class="nav-link" th:href="@{/}"><span class="nav-icon">▦</span>Visão geral</a>
-            <a class="nav-link active" th:href="@{/clientes}"><span class="nav-icon">♙</span>Clientes</a>
-            <a class="nav-link" th:href="@{/funcionarios}"><span class="nav-icon">♙</span>Funcionários</a>
-            <a class="nav-link" th:href="@{/produtos}"><span class="nav-icon">▧</span>Produtos</a>
-            <a class="nav-link" th:href="@{/estoque}"><span class="nav-icon">▤</span>Estoque</a>
-            <a class="nav-link" th:href="@{/servicos}"><span class="nav-icon">◇</span>Serviços</a>
-            <a class="nav-link" th:href="@{/pedidos}"><span class="nav-icon">▤</span>Pedidos e vendas</a>
-            <a class="nav-link" th:href="@{/usuarios}" sec:authorize="hasRole('ADMINISTRADOR')">
-                <span class="nav-icon">♙</span>Usuários
-            </a>
-            <a class="nav-link" href="#" sec:authorize="!hasRole('ADMINISTRADOR')"
-               onclick="alert('Você não tem permissão para acessar essa aba.'); return false;">
-                <span class="nav-icon">♙</span>Usuários
-            </a>
-            <a class="nav-link" th:href="@{/financeiro}"><span class="nav-icon">◇</span>Financeiro</a>
-        </nav>
-        <div class="sidebar-bottom">
-            <span class="status-dot"></span>
-            <span>Sistema operacional<small>DigitalVX PDV</small></span>
-        </div>
-    </aside>
+    <aside th:replace="~{fragments/layout :: sidebar('clientes')}"></aside>
 
     <main class="main-content">
         <header class="topbar">
@@ -111,7 +84,7 @@
                 </table>
             </div>
         </section>
-        <footer class="page-footer">DigitalVX <span>·</span> Gestão simples para o seu negócio</footer>
+        <footer th:replace="~{fragments/layout :: footer}"></footer>
     </main>
 </body>
 </html>
