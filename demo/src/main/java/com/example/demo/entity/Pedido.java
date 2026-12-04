@@ -42,6 +42,9 @@ public class Pedido {
 	@Column(precision = 12, scale = 2)
 	private BigDecimal total = BigDecimal.ZERO;
 
+	@Column(precision = 12, scale = 2, nullable = false)
+	private BigDecimal desconto = BigDecimal.ZERO;
+
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "cliente_id", nullable = false)
 	private Cliente cliente;
@@ -50,7 +53,11 @@ public class Pedido {
 	@JoinColumn(name = "responsavel_id", nullable = false)
 	private Funcionario responsavel;
 
-	@OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL)
+	@OneToMany(
+		mappedBy = "pedido",
+		cascade = CascadeType.ALL,
+		orphanRemoval = true
+	)
 	private List<ItemPedido> itens = new ArrayList<>();
 
 	@OneToMany(mappedBy = "pedido")
@@ -62,9 +69,24 @@ public class Pedido {
 	}
 
 	public BigDecimal calcularTotal() {
-		total = itens.stream()
+		BigDecimal subtotal = itens.stream()
 			.map(ItemPedido::calcularSubtotal)
 			.reduce(BigDecimal.ZERO, BigDecimal::add);
+
+		if (desconto == null) {
+			desconto = BigDecimal.ZERO;
+		}
+
+		if (desconto.compareTo(BigDecimal.ZERO) < 0) {
+			throw new IllegalStateException("O desconto não pode ser negativo.");
+		}
+
+		if (desconto.compareTo(subtotal) > 0) {
+			throw new IllegalStateException(
+					"O desconto não pode ser maior que o subtotal.");
+		}
+
+		total = subtotal.subtract(desconto);
 		return total;
 	}
 

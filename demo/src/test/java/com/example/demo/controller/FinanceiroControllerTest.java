@@ -34,9 +34,9 @@ class FinanceiroControllerTest {
 	void listarPreparaResumoHistoricoEFormulario() {
 		List<MovimentacaoFinanceira> movimentacoes = List.of(new MovimentacaoFinanceira());
 		when(service.listarRecentes()).thenReturn(movimentacoes);
-		when(service.totalEntradas()).thenReturn(new BigDecimal("100.00"));
-		when(service.totalSaidas()).thenReturn(new BigDecimal("25.00"));
-		when(service.saldoAtual()).thenReturn(new BigDecimal("75.00"));
+		when(service.totalEntradasMesAtual()).thenReturn(new BigDecimal("100.00"));
+		when(service.totalSaidasMesAtual()).thenReturn(new BigDecimal("25.00"));
+		when(service.saldoMesAtual()).thenReturn(new BigDecimal("75.00"));
 		ExtendedModelMap model = new ExtendedModelMap();
 
 		String view = controller.listar(null, null, model);
@@ -56,9 +56,9 @@ class FinanceiroControllerTest {
 		LocalDate fim = LocalDate.of(2026, 10, 31);
 		List<MovimentacaoFinanceira> periodo = List.of(new MovimentacaoFinanceira());
 		when(service.listarRecentes()).thenReturn(List.of());
-		when(service.totalEntradas()).thenReturn(new BigDecimal("500.00"));
-		when(service.totalSaidas()).thenReturn(new BigDecimal("100.00"));
-		when(service.saldoAtual()).thenReturn(new BigDecimal("400.00"));
+		when(service.totalEntradasMesAtual()).thenReturn(new BigDecimal("500.00"));
+		when(service.totalSaidasMesAtual()).thenReturn(new BigDecimal("100.00"));
+		when(service.saldoMesAtual()).thenReturn(new BigDecimal("400.00"));
 		when(service.listarPorPeriodo(inicio, fim)).thenReturn(periodo);
 		when(service.totalEntradasNoPeriodo(inicio, fim))
 				.thenReturn(new BigDecimal("80.00"));
@@ -79,9 +79,9 @@ class FinanceiroControllerTest {
 	@Test
 	void informaErroQuandoUmaDataDoRelatorioEstaAusente() {
 		when(service.listarRecentes()).thenReturn(List.of());
-		when(service.totalEntradas()).thenReturn(BigDecimal.ZERO);
-		when(service.totalSaidas()).thenReturn(BigDecimal.ZERO);
-		when(service.saldoAtual()).thenReturn(BigDecimal.ZERO);
+		when(service.totalEntradasMesAtual()).thenReturn(BigDecimal.ZERO);
+		when(service.totalSaidasMesAtual()).thenReturn(BigDecimal.ZERO);
+		when(service.saldoMesAtual()).thenReturn(BigDecimal.ZERO);
 		ExtendedModelMap model = new ExtendedModelMap();
 
 		assertEquals(

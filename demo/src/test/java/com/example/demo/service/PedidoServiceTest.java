@@ -3,6 +3,7 @@ package com.example.demo.service;
 import com.example.demo.entity.Cliente;
 import com.example.demo.entity.Funcionario;
 import com.example.demo.entity.ItemPedido;
+import com.example.demo.entity.Pagamento;
 import com.example.demo.entity.Pedido;
 import com.example.demo.entity.Produto;
 import com.example.demo.entity.Servico;
@@ -67,6 +68,104 @@ class PedidoServiceTest {
         );
 
         assertSame(pedido, resultado);
+        verify(pedidoRepository).save(pedido);
+    }
+
+    @Test
+    void deveAplicarDescontoAoTotalDoPedido() {
+        when(pedidoRepository.existsByNumero("PED-DESCONTO"))
+                .thenReturn(false);
+        when(pedidoRepository.save(any(Pedido.class)))
+                .thenAnswer(invocacao -> invocacao.getArgument(0));
+
+        Pedido pedido = criarPedidoComUmItem("PED-DESCONTO", new BigDecimal("30.00"));
+        pedido.setDesconto(new BigDecimal("5.00"));
+
+        Pedido resultado = pedidoService.criarPedido(pedido);
+
+        assertEquals(new BigDecimal("25.00"), resultado.getTotal());
+        assertEquals(new BigDecimal("5.00"), resultado.getDesconto());
+        verify(pedidoRepository).save(pedido);
+        verifyNoInteractions(produtoRepository);
+    }
+
+    @Test
+    void descontoNuloEquivaleAZero() {
+        when(pedidoRepository.existsByNumero("PED-SEM-DESCONTO"))
+                .thenReturn(false);
+        when(pedidoRepository.save(any(Pedido.class)))
+                .thenAnswer(invocacao -> invocacao.getArgument(0));
+
+        Pedido pedido = criarPedidoComUmItem(
+                "PED-SEM-DESCONTO", new BigDecimal("30.00"));
+        pedido.setDesconto(null);
+
+        Pedido resultado = pedidoService.criarPedido(pedido);
+
+        assertEquals(BigDecimal.ZERO, resultado.getDesconto());
+        assertEquals(new BigDecimal("30.00"), resultado.getTotal());
+        verify(pedidoRepository).save(pedido);
+    }
+
+    @Test
+    void rejeitaDescontoNegativoOuMaiorQueSubtotal() {
+        Pedido descontoNegativo = criarPedidoComUmItem(
+                "PED-DESCONTO-NEG", new BigDecimal("30.00"));
+        descontoNegativo.setDesconto(new BigDecimal("-0.01"));
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> descontoNegativo.calcularTotal());
+
+        Pedido descontoExcessivo = criarPedidoComUmItem(
+                "PED-DESCONTO-EXCESSIVO", new BigDecimal("30.00"));
+        descontoExcessivo.setDesconto(new BigDecimal("30.01"));
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> descontoExcessivo.calcularTotal());
+    }
+
+    @Test
+    void rejeitaDescontosInvalidosComoErroDeValidacaoSemSalvarPedido() {
+        when(pedidoRepository.existsByNumero(any())).thenReturn(false);
+        Pedido descontoNegativo = criarPedidoComUmItem(
+                "PED-DESCONTO-NEG-SERVICE", new BigDecimal("30.00"));
+        descontoNegativo.setDesconto(new BigDecimal("-0.01"));
+
+        IllegalArgumentException erroNegativo = assertThrows(
+                IllegalArgumentException.class,
+                () -> pedidoService.criarPedido(descontoNegativo));
+        assertEquals("O desconto não pode ser negativo.", erroNegativo.getMessage());
+
+        Pedido descontoExcessivo = criarPedidoComUmItem(
+                "PED-DESCONTO-EXCESSIVO-SERVICE", new BigDecimal("30.00"));
+        descontoExcessivo.setDesconto(new BigDecimal("30.01"));
+
+        IllegalArgumentException erroExcessivo = assertThrows(
+                IllegalArgumentException.class,
+                () -> pedidoService.criarPedido(descontoExcessivo));
+        assertEquals(
+                "O desconto não pode ser maior que o subtotal.",
+                erroExcessivo.getMessage());
+
+        verify(pedidoRepository, never()).save(any(Pedido.class));
+    }
+
+    @Test
+    void normalizaDescontoNuloAntesDeSalvarPedido() {
+        when(pedidoRepository.existsByNumero("PED-DESCONTO-NULL-SERVICE"))
+                .thenReturn(false);
+        when(pedidoRepository.save(any(Pedido.class)))
+                .thenAnswer(invocacao -> invocacao.getArgument(0));
+        Pedido pedido = criarPedidoComUmItem(
+                "PED-DESCONTO-NULL-SERVICE", new BigDecimal("30.00"));
+        pedido.setDesconto(null);
+
+        Pedido resultado = pedidoService.criarPedido(pedido);
+
+        assertEquals(BigDecimal.ZERO, resultado.getDesconto());
+        assertEquals(new BigDecimal("30.00"), resultado.getTotal());
         verify(pedidoRepository).save(pedido);
     }
 
@@ -235,6 +334,74 @@ class PedidoServiceTest {
     }
 
     @Test
+    void naoExcluiPedidoComPagamentosVinculados() {
+        Pedido pedido = criarPedido(19L, "ABERTO");
+        pedido.getPagamentos().add(new Pagamento());
+        when(pedidoRepository.findById(19L)).thenReturn(Optional.of(pedido));
+
+        IllegalArgumentException erro = assertThrows(
+                IllegalArgumentException.class,
+                () -> pedidoService.excluirPedido(19L));
+
+        assertEquals(
+                "Este pedido possui pagamentos vinculados e não pode ser excluído.",
+                erro.getMessage());
+        verifyNoInteractions(produtoRepository);
+        verify(pedidoRepository, never()).delete(any(Pedido.class));
+    }
+
+    @Test
+    void excluiPedidoNaoEntregueSemAlterarEstoque() {
+        Pedido pedido = criarPedido(20L, "EM PRODUÇÃO");
+        Produto produto = criarProduto(7L, "Produto G", 5);
+        pedido.adicionarItem(criarItemProduto(produto, 2));
+        when(pedidoRepository.findById(20L)).thenReturn(Optional.of(pedido));
+
+        pedidoService.excluirPedido(20L);
+
+        assertEquals(5, produto.getEstoque());
+        verifyNoInteractions(produtoRepository);
+        verify(pedidoRepository).delete(pedido);
+    }
+
+    @Test
+    void devolveEstoqueUmaVezPorProdutoAoExcluirPedidoEntregue() {
+        Pedido pedido = criarPedido(21L, "ENTREGUE");
+        Produto produto = criarProduto(8L, "Produto H", 3);
+        pedido.adicionarItem(criarItemProduto(produto, 2));
+        pedido.adicionarItem(criarItemProduto(produto, 1));
+        ItemPedido itemServico = new ItemPedido();
+        itemServico.setServico(new Servico());
+        itemServico.setQuantidade(4);
+        itemServico.setPrecoUnitario(BigDecimal.ONE);
+        pedido.adicionarItem(itemServico);
+        when(pedidoRepository.findById(21L)).thenReturn(Optional.of(pedido));
+
+        pedidoService.excluirPedido(21L);
+
+        assertEquals(6, produto.getEstoque());
+        verify(produtoRepository).save(produto);
+        verify(pedidoRepository).delete(pedido);
+    }
+
+    @Test
+    void naoAlteraEstoqueNemExcluiSeDevolucaoUltrapassarLimite() {
+        Pedido pedido = criarPedido(22L, "ENTREGUE");
+        Produto produto = criarProduto(9L, "Produto I", Integer.MAX_VALUE);
+        pedido.adicionarItem(criarItemProduto(produto, 1));
+        when(pedidoRepository.findById(22L)).thenReturn(Optional.of(pedido));
+
+        IllegalArgumentException erro = assertThrows(
+                IllegalArgumentException.class,
+                () -> pedidoService.excluirPedido(22L));
+
+        assertEquals("O estoque ultrapassa o limite permitido.", erro.getMessage());
+        assertEquals(Integer.MAX_VALUE, produto.getEstoque());
+        verifyNoInteractions(produtoRepository);
+        verify(pedidoRepository, never()).delete(any(Pedido.class));
+    }
+
+    @Test
     void deveAvancarPedidoAbertoParaEmProducao() {
         Pedido pedido = criarPedido(14L, "ABERTO");
         when(pedidoRepository.findById(14L)).thenReturn(Optional.of(pedido));
@@ -313,6 +480,19 @@ class PedidoServiceTest {
         produto.setNome(nome);
         produto.setEstoque(estoque);
         return produto;
+    }
+
+    private Pedido criarPedidoComUmItem(String numero, BigDecimal precoUnitario) {
+        Pedido pedido = new Pedido();
+        pedido.setNumero(numero);
+        pedido.setCliente(new Cliente());
+        pedido.setResponsavel(new Funcionario());
+        ItemPedido item = new ItemPedido();
+        item.setProduto(new Produto());
+        item.setQuantidade(1);
+        item.setPrecoUnitario(precoUnitario);
+        pedido.adicionarItem(item);
+        return pedido;
     }
 
     private Pedido criarPedidoPronto(Long id) {

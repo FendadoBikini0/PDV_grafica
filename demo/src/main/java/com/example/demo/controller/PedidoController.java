@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -48,8 +49,61 @@ public class PedidoController {
     }
 
     @GetMapping
-    public String listar(Model model) {
-        prepararModelo(model, new PedidoForm());
+    public String listar(
+            @RequestParam(required = false) Long editar,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+
+        PedidoForm pedidoForm = new PedidoForm();
+
+        if (editar != null) {
+            Pedido pedido = pedidoRepository.findById(editar)
+                    .orElse(null);
+
+            if (pedido == null) {
+                redirectAttributes.addFlashAttribute(
+                        "erro", "Pedido não encontrado.");
+                return "redirect:/pedidos";
+            }
+
+            if ("ENTREGUE".equalsIgnoreCase(pedido.getStatus())) {
+                redirectAttributes.addFlashAttribute(
+                        "erro", "Pedidos entregues não podem ser editados.");
+                return "redirect:/pedidos";
+            }
+
+            if (pedido.getPagamentos() != null
+                    && !pedido.getPagamentos().isEmpty()) {
+                redirectAttributes.addFlashAttribute(
+                        "erro",
+                        "Pedidos com pagamentos vinculados não podem ser editados.");
+                return "redirect:/pedidos";
+            }
+
+            pedidoForm.setId(pedido.getId());
+            pedidoForm.setNumero(pedido.getNumero());
+            pedidoForm.setClienteId(pedido.getCliente().getId());
+            pedidoForm.setResponsavelId(pedido.getResponsavel().getId());
+            pedidoForm.setDesconto(pedido.getDesconto());
+
+            for (ItemPedido item : pedido.getItens()) {
+                PedidoForm.ItemPedidoForm itemForm =
+                        new PedidoForm.ItemPedidoForm();
+
+                if (item.getProduto() != null) {
+                    itemForm.setTipo("PRODUTO");
+                    itemForm.setReferenciaId(item.getProduto().getId());
+                } else if (item.getServico() != null) {
+                    itemForm.setTipo("SERVICO");
+                    itemForm.setReferenciaId(item.getServico().getId());
+                }
+
+                itemForm.setQuantidade(item.getQuantidade());
+                pedidoForm.getItens().add(itemForm);
+            }
+        }
+
+        prepararModelo(model, pedidoForm);
         return "pedidos";
     }
 
@@ -64,6 +118,7 @@ public class PedidoController {
             }
 
             Pedido pedido = new Pedido();
+            pedido.setId(pedidoForm.getId());
             pedido.setNumero(pedidoForm.getNumero());
             pedido.setCliente(clienteRepository.findById(pedidoForm.getClienteId())
                     .orElseThrow(() -> new IllegalArgumentException("Cliente não encontrado.")));
@@ -71,6 +126,7 @@ public class PedidoController {
                     .orElseThrow(() -> new IllegalArgumentException("Funcionário não encontrado.")));
             pedido.setData(LocalDateTime.now());
             pedido.setStatus("ABERTO");
+            pedido.setDesconto(pedidoForm.getDesconto());
 
             if (pedidoForm.getItens() != null) {
                 for (PedidoForm.ItemPedidoForm itemForm : pedidoForm.getItens()) {
@@ -115,13 +171,55 @@ public class PedidoController {
                 }
             }
 
-            pedidoService.criarPedido(pedido);
+            if (pedidoForm.getId() == null) {
+                Pedido pedidoSalvo = pedidoService.criarPedido(pedido);
+
+                return "redirect:/pedidos/"
+                        + pedidoSalvo.getId() + "/os";
+            }
+
+            pedidoService.atualizarPedido(pedidoForm.getId(), pedido);
             return "redirect:/pedidos";
         } catch (IllegalArgumentException exception) {
             prepararModelo(model, pedidoForm);
             model.addAttribute("erro", exception.getMessage());
             return "pedidos";
         }
+    }
+
+    @GetMapping("/{id}/os")
+    public String visualizarOrdemServico(
+            @PathVariable Long id,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+
+        Pedido pedido = pedidoRepository.findById(id)
+                .orElse(null);
+
+        if (pedido == null) {
+            redirectAttributes.addFlashAttribute(
+                    "erro", "Pedido não encontrado.");
+            return "redirect:/pedidos";
+        }
+
+        model.addAttribute("pedido", pedido);
+        return "ordem-servico";
+    }
+
+    @PostMapping("/{id}/excluir")
+    public String excluir(
+            @PathVariable Long id,
+            RedirectAttributes redirectAttributes) {
+        try {
+            pedidoService.excluirPedido(id);
+            redirectAttributes.addFlashAttribute(
+                    "sucesso", "Pedido excluído com sucesso.");
+        } catch (IllegalArgumentException exception) {
+            redirectAttributes.addFlashAttribute(
+                    "erro", exception.getMessage());
+        }
+
+        return "redirect:/pedidos";
     }
 
     @PostMapping("/{id}/entregar")

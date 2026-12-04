@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="'OS ' + pedido.numero + ' | DigitalVX'">Ordem de Serviço | DigitalVX</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --ink: #18213b;
+            --muted: #667085;
+            --line: #dfe3ec;
+            --purple: #6754e8;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            background: #f3f4f8;
+            color: var(--ink);
+            font-family: Arial, sans-serif;
+        }
+
+        .os-toolbar {
+            display: flex;
+            justify-content: space-between;
+            max-width: 210mm;
+            margin: 24px auto 16px;
+        }
+
+        .os-toolbar a,
+        .os-toolbar button {
+            border: 0;
+            border-radius: 6px;
+            padding: 10px 16px;
+            color: #fff;
+            background: var(--purple);
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: none;
+        }
+
+        .os-document {
+            width: min(210mm, calc(100% - 32px));
+            min-height: 297mm;
+            margin: 0 auto 32px;
+            padding: 18mm;
+            background: #fff;
+            box-shadow: 0 4px 20px rgb(24 33 59 / 12%);
+        }
+
+        .os-header,
+        .os-section-heading,
+        .os-summary-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .os-header {
+            align-items: flex-start;
+            border-bottom: 2px solid var(--ink);
+            padding-bottom: 18px;
+        }
+
+        .os-brand {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .os-title {
+            margin: 4px 0 0;
+            color: var(--purple);
+            font-size: 16px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .os-number {
+            margin: 0;
+            font-size: 19px;
+            font-weight: 700;
+            text-align: right;
+        }
+
+        .os-meta {
+            margin: 6px 0 0;
+            color: var(--muted);
+            font-size: 12px;
+            text-align: right;
+        }
+
+        .os-section {
+            margin-top: 24px;
+        }
+
+        .os-section-heading {
+            align-items: center;
+            border-bottom: 1px solid var(--line);
+            padding-bottom: 7px;
+        }
+
+        .os-section-heading h2 {
+            margin: 0;
+            font-size: 13px;
+            text-transform: uppercase;
+        }
+
+        .os-section-heading span,
+        .os-muted {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .os-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-top: 12px;
+        }
+
+        .os-details p {
+            margin: 0 0 6px;
+        }
+
+        .os-details strong {
+            display: block;
+            margin-bottom: 3px;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        .os-details span {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+        }
+
+        th,
+        td {
+            border-bottom: 1px solid var(--line);
+            padding: 10px 8px;
+            text-align: left;
+            font-size: 12px;
+        }
+
+        th {
+            color: var(--muted);
+            font-size: 10px;
+            text-transform: uppercase;
+        }
+
+        th:nth-child(2),
+        td:nth-child(2),
+        th:nth-child(n+3),
+        td:nth-child(n+3) {
+            text-align: right;
+        }
+
+        .os-summary {
+            width: min(100%, 300px);
+            margin: 18px 0 0 auto;
+        }
+
+        .os-summary-row {
+            padding: 5px 0;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .os-summary-row.total {
+            border-top: 2px solid var(--ink);
+            margin-top: 5px;
+            padding-top: 10px;
+            color: var(--ink);
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .os-signature {
+            width: 55%;
+            margin: 70px auto 0;
+            border-top: 1px solid var(--ink);
+            padding-top: 8px;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        @media print {
+            @page { size: A4; margin: 12mm; }
+
+            body { background: #fff; }
+            .os-toolbar { display: none; }
+            .os-document {
+                width: auto;
+                min-height: auto;
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .os-toolbar,
+            .os-header,
+            .os-details {
+                display: block;
+            }
+
+            .os-toolbar a,
+            .os-toolbar button {
+                display: inline-block;
+                margin-bottom: 8px;
+            }
+
+            .os-number,
+            .os-meta {
+                margin-top: 12px;
+                text-align: left;
+            }
+
+            .os-details {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="os-toolbar">
+        <a th:href="@{/pedidos}">Voltar aos pedidos</a>
+        <button type="button" onclick="window.print()">Imprimir / Salvar PDF</button>
+    </div>
+
+    <main class="os-document">
+        <header class="os-header">
+            <div>
+                <p class="os-brand">DIGITALVX</p>
+                <p class="os-title">Ordem de Serviço</p>
+            </div>
+            <div>
+                <p class="os-number" th:text="|Nº ${pedido.numero}|">Nº OS-000001</p>
+                <p class="os-meta">
+                    Emitida em
+                    <span th:text="${pedido.data != null ? pedido.data : '—'}">—</span>
+                </p>
+                <p class="os-meta">
+                    Status:
+                    <span th:text="${pedido.status != null ? pedido.status : '—'}">ABERTO</span>
+                </p>
+            </div>
+        </header>
+
+        <section class="os-section">
+            <div class="os-section-heading">
+                <h2>Dados do atendimento</h2>
+            </div>
+            <div class="os-details">
+                <div>
+                    <strong>Cliente</strong>
+                    <span th:text="${pedido.cliente != null ? pedido.cliente.nome : '—'}">—</span>
+                    <span th:if="${pedido.cliente != null and pedido.cliente.email != null}"
+                          th:text="|E-mail: ${pedido.cliente.email}|">E-mail</span>
+                    <span th:if="${pedido.cliente != null and pedido.cliente.numero != null}"
+                          th:text="|Contato: ${pedido.cliente.numero}|">Contato</span>
+                </div>
+                <div>
+                    <strong>Responsável</strong>
+                    <span th:text="${pedido.responsavel != null ? pedido.responsavel.nome : '—'}">—</span>
+                    <span th:if="${pedido.responsavel != null and pedido.responsavel.email != null}"
+                          th:text="|E-mail: ${pedido.responsavel.email}|">E-mail</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="os-section">
+            <div class="os-section-heading">
+                <h2>Itens e serviços</h2>
+                <span th:text="|${#lists.size(pedido.itens)} item(ns)|">0 item(ns)</span>
+            </div>
+            <table>
+                <thead>
+                <tr>
+                    <th>Descrição</th>
+                    <th>Qtd.</th>
+                    <th>Unitário</th>
+                    <th>Subtotal</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="item : ${pedido.itens}">
+                    <td th:text="${item.produto != null
+                        ? item.produto.nome
+                        : (item.servico != null ? item.servico.tipo : 'Item')}">
+                        Item
+                    </td>
+                    <td th:text="${item.quantidade}">1</td>
+                    <td th:text="|R$ ${#numbers.formatDecimal(item.precoUnitario, 1, 'POINT', 2, 'COMMA')}|">
+                        R$ 0,00
+                    </td>
+                    <td th:text="|R$ ${#numbers.formatDecimal(item.subtotal, 1, 'POINT', 2, 'COMMA')}|">
+                        R$ 0,00
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(pedido.itens)}">
+                    <td colspan="4" class="os-muted">Nenhum item cadastrado.</td>
+                </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="os-summary">
+            <div class="os-summary-row">
+                <span>Subtotal</span>
+                <span th:text="|R$ ${#numbers.formatDecimal(
+                    pedido.total != null
+                        ? pedido.total.add(pedido.desconto != null
+                            ? pedido.desconto
+                            : T(java.math.BigDecimal).ZERO)
+                        : T(java.math.BigDecimal).ZERO,
+                    1, 'POINT', 2, 'COMMA')}|">
+                    R$ 0,00
+                </span>
+            </div>
+            <div class="os-summary-row">
+                <span>Desconto</span>
+                <span th:text="|R$ ${#numbers.formatDecimal(
+                    pedido.desconto != null ? pedido.desconto : 0,
+                    1, 'POINT', 2, 'COMMA')}|">
+                    R$ 0,00
+                </span>
+            </div>
+            <div class="os-summary-row total">
+                <span>Total</span>
+                <span th:text="|R$ ${#numbers.formatDecimal(
+                    pedido.total != null ? pedido.total : 0,
+                    1, 'POINT', 2, 'COMMA')}|">
+                    R$ 0,00
+                </span>
+            </div>
+        </section>
+
+        <div class="os-signature">Assinatura do cliente</div>
+    </main>
+</body>
+</html>

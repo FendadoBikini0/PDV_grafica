@@ -3,6 +3,7 @@ package com.example.demo.service;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.List;
 
 import org.springframework.data.domain.Sort;
@@ -90,6 +91,30 @@ public class MovimentacaoFinanceiraService {
 	@Transactional(readOnly = true)
 	public BigDecimal saldoAtual() {
 		return totalEntradas().subtract(totalSaidas());
+	}
+
+	@Transactional(readOnly = true)
+	public BigDecimal totalEntradasMesAtual() {
+		YearMonth mesAtual = YearMonth.now();
+
+		return totalEntradasNoPeriodo(
+				mesAtual.atDay(1),
+				mesAtual.atEndOfMonth());
+	}
+
+	@Transactional(readOnly = true)
+	public BigDecimal totalSaidasMesAtual() {
+		YearMonth mesAtual = YearMonth.now();
+
+		return totalSaidasNoPeriodo(
+				mesAtual.atDay(1),
+				mesAtual.atEndOfMonth());
+	}
+
+	@Transactional(readOnly = true)
+	public BigDecimal saldoMesAtual() {
+		return totalEntradasMesAtual()
+				.subtract(totalSaidasMesAtual());
 	}
 
 	@Transactional(readOnly = true)

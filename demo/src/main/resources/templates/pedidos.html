@@ -69,14 +69,18 @@
                 <div>
                     <span class="card-heading-icon violet">＋</span>
                     <div>
-                        <h2>Novo pedido</h2>
+                        <h2 th:text="${pedidoForm.id == null ? 'Novo pedido' : 'Editar pedido'}">
+                            Novo pedido
+                        </h2>
                         <p>Informe o cliente, responsável e itens do pedido.</p>
                     </div>
                 </div>
                 <span class="summary-hint">Abrir formulário</span>
             </summary>
 
-            <form th:action="@{/pedidos/salvar}" th:object="${pedidoForm}" method="post">
+            <form th:action="${pedidoForm.id == null ? '/pedidos/salvar' : '/pedidos/salvar'}"
+                  th:object="${pedidoForm}" method="post">
+                <input type="hidden" th:field="*{id}">
                 <div class="form-grid order-form-grid">
                     <label class="form-field">
                         <span>Número do pedido <b>*</b></span>
@@ -100,13 +104,87 @@
                                     th:text="${funcionario.nome}"></option>
                         </select>
                     </label>
+                    <label class="form-field">
+                        <span>Desconto (R$)</span>
+                        <input type="number"
+                               th:field="*{desconto}"
+                               min="0"
+                               step="0.01"
+                               value="0.00"
+                               placeholder="0,00">
+                        <small>Opcional. Informe 0 se não houver desconto.</small>
+                    </label>
                 </div>
 
                 <div class="order-items-heading">
                     <div><h3>Itens do pedido</h3><p>Os preços serão obtidos do cadastro.</p></div>
                     <button class="button button-quiet" id="adicionar-item" type="button">＋ Adicionar item</button>
                 </div>
-                <div id="itens-pedido" class="order-items"></div>
+                <div id="itens-pedido" class="order-items">
+                    <fieldset class="order-item"
+                              th:each="itemForm, iter : ${pedidoForm.itens}">
+                        <legend>Item</legend>
+
+                        <label class="form-field">
+                            <span>Tipo <b>*</b></span>
+                            <select class="tipo-item"
+                                    th:name="|itens[${iter.index}].tipo|"
+                                    required>
+                                <option value="">Selecione</option>
+                                <option value="PRODUTO"
+                                        th:selected="${itemForm.tipo == 'PRODUTO'}">
+                                    Produto
+                                </option>
+                                <option value="SERVICO"
+                                        th:selected="${itemForm.tipo == 'SERVICO'}">
+                                    Serviço
+                                </option>
+                            </select>
+                        </label>
+
+                        <label class="form-field">
+                            <span>Produto ou serviço <b>*</b></span>
+                            <select class="referencia-item"
+                                    th:name="|itens[${iter.index}].referenciaId|"
+                                    required>
+                                <option value="">Selecione um item</option>
+
+                                <optgroup label="Produtos" data-tipo="PRODUTO" hidden>
+                                    <option th:each="produto : ${produtos}"
+                                            th:value="${produto.id}"
+                                            th:text="${produto.nome}"
+                                            th:selected="${itemForm.tipo == 'PRODUTO'
+                                                and itemForm.referenciaId == produto.id}">
+                                    </option>
+                                </optgroup>
+
+                                <optgroup label="Serviços" data-tipo="SERVICO" hidden>
+                                    <option th:each="servico : ${servicos}"
+                                            th:value="${servico.id}"
+                                            th:text="${servico.tipo}"
+                                            th:selected="${itemForm.tipo == 'SERVICO'
+                                                and itemForm.referenciaId == servico.id}">
+                                    </option>
+                                </optgroup>
+                            </select>
+                        </label>
+
+                        <label class="form-field">
+                            <span>Quantidade <b>*</b></span>
+                            <input class="quantidade-item"
+                                   type="number"
+                                   min="1"
+                                   step="1"
+                                   th:name="|itens[${iter.index}].quantidade|"
+                                   th:value="${itemForm.quantidade}"
+                                   required>
+                        </label>
+
+                        <button class="table-action remove-order-item" type="button">
+                            Remover
+                        </button>
+                    </fieldset>
+                </div>
                 <template id="modelo-item">
                     <fieldset class="order-item">
                         <legend>Item</legend>
@@ -143,7 +221,10 @@
                 </template>
 
                 <div class="form-actions">
-                    <button class="button button-primary" type="submit">Salvar pedido</button>
+                    <button class="button button-primary" type="submit"
+                            th:text="${pedidoForm.id == null ? 'Salvar pedido' : 'Salvar alterações'}">
+                        Salvar pedido
+                    </button>
                 </div>
             </form>
         </details>
@@ -186,15 +267,45 @@
                                   th:text="${pedido.status != null ? pedido.status : 'Indefinido'}">ABERTO</span>
                         </td>
                         <td class="actions-column">
-                            <form th:if="${pedido.status == 'ABERTO' or pedido.status == 'EM PRODUÇÃO' or pedido.status == 'PRONTO'}"
+                            <a th:if="${pedido.status != 'ENTREGUE'
+                                and (pedido.pagamentos == null or #lists.isEmpty(pedido.pagamentos))}"
+                               class="table-action"
+                               th:href="@{/pedidos(editar=${pedido.id})}">
+                                Editar
+                            </a>
+
+                            <form th:if="${pedido.status == 'ABERTO'
+                                or pedido.status == 'EM PRODUÇÃO'
+                                or pedido.status == 'PRONTO'}"
                                   th:action="@{/pedidos/{id}/avancar(id=${pedido.id})}"
                                   method="post">
                                 <button class="table-action" type="submit"
-                                        th:text="${pedido.status == 'ABERTO' ? 'Iniciar produção' : (pedido.status == 'EM PRODUÇÃO' ? 'Marcar como pronto' : 'Marcar como entregue')}">
+                                        th:text="${pedido.status == 'ABERTO'
+                                            ? 'Iniciar produção'
+                                            : (pedido.status == 'EM PRODUÇÃO'
+                                                ? 'Marcar como pronto'
+                                                : 'Marcar como entregue')}">
                                     Avançar
                                 </button>
                             </form>
-                            <span th:if="${pedido.status == 'ENTREGUE'}" class="completed-label">Concluído</span>
+
+                            <span th:if="${pedido.status == 'ENTREGUE'}"
+                                  class="completed-label">
+                                Concluído
+                            </span>
+
+                            <a th:href="@{/pedidos/{id}/os(id=${pedido.id})}"
+                               class="table-action">
+                                Imprimir OS
+                            </a>
+
+                            <form th:action="@{/pedidos/{id}/excluir(id=${pedido.id})}"
+                                  method="post"
+                                  onsubmit="return confirm('Tem certeza de que deseja excluir este pedido? Essa ação não pode ser desfeita e pode afetar o histórico financeiro.');">
+                                <button class="table-action" type="submit">
+                                    Excluir
+                                </button>
+                            </form>
                         </td>
                     </tr>
                     <tr id="sem-resultados" hidden>
@@ -222,6 +333,28 @@
             });
         }
 
+        function configurarTipo(item, limparReferencia = false) {
+            const tipo = item.querySelector(".tipo-item");
+            const referencia = item.querySelector(".referencia-item");
+
+            if (limparReferencia) {
+                referencia.value = "";
+            }
+
+            referencia.disabled = !tipo.value;
+            referencia.querySelectorAll("optgroup").forEach((grupo) => {
+                grupo.hidden = grupo.dataset.tipo !== tipo.value;
+            });
+
+            referencia.options[0].textContent = tipo.value
+                ? "Selecione um item"
+                : "Selecione primeiro o tipo";
+        }
+
+        itensPedido.querySelectorAll(".order-item").forEach((item) => {
+            configurarTipo(item);
+        });
+
         document.getElementById("adicionar-item").addEventListener("click", () => {
             itensPedido.appendChild(modeloItem.content.cloneNode(true));
             atualizarIndices();
@@ -232,15 +365,7 @@
                 return;
             }
 
-            const referencia = event.target.closest(".order-item").querySelector(".referencia-item");
-            referencia.value = "";
-            referencia.disabled = !event.target.value;
-            referencia.querySelectorAll("optgroup").forEach((grupo) => {
-                grupo.hidden = grupo.dataset.tipo !== event.target.value;
-            });
-            referencia.options[0].textContent = event.target.value
-                ? "Selecione um item"
-                : "Selecione primeiro o tipo";
+            configurarTipo(event.target.closest(".order-item"), true);
         });
 
         itensPedido.addEventListener("click", (event) => {

@@ -80,8 +80,8 @@ public class FinanceiroController {
 	private void prepararModelo(Model model, MovimentacaoFinanceira movimentacao) {
 		model.addAttribute("movimentacao", movimentacao);
 		model.addAttribute("movimentacoes", service.listarRecentes());
-		model.addAttribute("totalEntradas", service.totalEntradas());
-		model.addAttribute("totalSaidas", service.totalSaidas());
-		model.addAttribute("saldoAtual", service.saldoAtual());
+		model.addAttribute("totalEntradas", service.totalEntradasMesAtual());
+		model.addAttribute("totalSaidas", service.totalSaidasMesAtual());
+		model.addAttribute("saldoAtual", service.saldoMesAtual());
 	}
 }

@@ -1,14 +1,25 @@
 package com.example.demo.dto;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
 public class PedidoForm {
 
+    private Long id;
     private String numero;
     private Long clienteId;
     private Long responsavelId;
+    private BigDecimal desconto = BigDecimal.ZERO;
     private List<ItemPedidoForm> itens = new ArrayList<>();
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
 
     public String getNumero() {
         return numero;
@@ -32,6 +43,14 @@ public class PedidoForm {
 
     public void setResponsavelId(Long responsavelId) {
         this.responsavelId = responsavelId;
+    }
+
+    public BigDecimal getDesconto() {
+        return desconto;
+    }
+
+    public void setDesconto(BigDecimal desconto) {
+        this.desconto = desconto;
     }
 
     public List<ItemPedidoForm> getItens() {

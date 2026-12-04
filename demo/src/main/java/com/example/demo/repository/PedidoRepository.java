@@ -10,4 +10,5 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
     @EntityGraph(attributePaths = {"cliente", "responsavel"})
     List<Pedido> findAllByOrderByDataDesc();
+    boolean existsByNumeroAndIdNot(String numero, Long id);
 }

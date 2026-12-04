@@ -30,13 +30,13 @@
 
         <section class="stats-grid finance-stats-grid" aria-label="Resumo financeiro">
             <article class="stat-card">
-                <span class="stat-icon blue">↑</span>
+                <span class="stat-icon blue">↓</span>
                 <p>Total de entradas</p>
                 <strong th:text="|R$ ${#numbers.formatDecimal(totalEntradas, 1, 'POINT', 2, 'COMMA')}|">R$ 0,00</strong>
                 <small>Valores recebidos</small>
             </article>
             <article class="stat-card">
-                <span class="stat-icon orange">↓</span>
+                <span class="stat-icon orange">↑</span>
                 <p>Total de saídas</p>
                 <strong th:text="|R$ ${#numbers.formatDecimal(totalSaidas, 1, 'POINT', 2, 'COMMA')}|">R$ 0,00</strong>
                 <small>Valores pagos</small>
@@ -147,12 +147,12 @@
             <section class="stats-grid finance-stats-grid"
                      aria-label="Totais do período">
                 <article class="stat-card">
-                    <span class="stat-icon blue">↑</span>
+                    <span class="stat-icon blue">↓</span>
                     <p>Entradas no período</p>
                     <strong th:text="|R$ ${#numbers.formatDecimal(entradasPeriodo, 1, 'POINT', 2, 'COMMA')}|">R$ 0,00</strong>
                 </article>
                 <article class="stat-card">
-                    <span class="stat-icon orange">↓</span>
+                    <span class="stat-icon orange">↑</span>
                     <p>Saídas no período</p>
                     <strong th:text="|R$ ${#numbers.formatDecimal(saidasPeriodo, 1, 'POINT', 2, 'COMMA')}|">R$ 0,00</strong>
                 </article>
