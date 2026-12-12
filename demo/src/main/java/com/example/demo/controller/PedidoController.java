@@ -57,7 +57,7 @@ public class PedidoController {
         PedidoForm pedidoForm = new PedidoForm();
 
         if (editar != null) {
-            Pedido pedido = pedidoRepository.findById(editar)
+            Pedido pedido = pedidoRepository.findComDetalhesById(editar)
                     .orElse(null);
 
             if (pedido == null) {
@@ -72,8 +72,7 @@ public class PedidoController {
                 return "redirect:/pedidos";
             }
 
-            if (pedido.getPagamentos() != null
-                    && !pedido.getPagamentos().isEmpty()) {
+            if (pedidoRepository.possuiPagamentos(pedido.getId())) {
                 redirectAttributes.addFlashAttribute(
                         "erro",
                         "Pedidos com pagamentos vinculados não podem ser editados.");
@@ -193,7 +192,7 @@ public class PedidoController {
             Model model,
             RedirectAttributes redirectAttributes) {
 
-        Pedido pedido = pedidoRepository.findById(id)
+        Pedido pedido = pedidoRepository.findComDetalhesById(id)
                 .orElse(null);
 
         if (pedido == null) {

@@ -64,7 +64,7 @@
         </section>
 
         <details class="content-card form-card order-form-card" id="novo-pedido"
-                 th:open="${erro != null}">
+                 th:open="${erro != null or pedidoForm.id != null}">
             <summary class="card-heading order-form-summary">
                 <div>
                     <span class="card-heading-icon violet">＋</span>
