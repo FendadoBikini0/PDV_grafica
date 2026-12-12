@@ -9,9 +9,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.ui.ExtendedModelMap;
-<<<<<<< HEAD
-import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
-=======
 
 import com.example.demo.dto.PedidoForm;
 import com.example.demo.entity.Cliente;
@@ -23,7 +20,6 @@ import com.example.demo.repository.PedidoRepository;
 import com.example.demo.repository.ProdutoRepository;
 import com.example.demo.repository.ServicoRepository;
 import com.example.demo.service.PedidoService;
->>>>>>> ad320e2 (Atualização do módulo financeiro e implementação da ordem de serviço)
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
