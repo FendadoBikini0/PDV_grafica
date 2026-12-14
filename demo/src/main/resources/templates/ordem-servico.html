@@ -248,7 +248,7 @@
                 <p class="os-number" th:text="|Nº ${pedido.numero}|">Nº OS-000001</p>
                 <p class="os-meta">
                     Emitida em
-                    <span th:text="${pedido.data != null ? pedido.data : '—'}">—</span>
+                    <span th:text="${pedido.data != null ? #temporals.format(pedido.data, 'dd/MM/yyyy HH:mm') : '—'}">—</span>
                 </p>
                 <p class="os-meta">
                     Status:

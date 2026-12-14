@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Erro interno | DigitalVX</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="error-shell">
+    <main class="error-card">
+        <span class="error-code">Erro 500</span>
+        <h1>Algo inesperado aconteceu</h1>
+        <p>Não foi possível concluir a operação no momento. Tente novamente ou retorne ao painel inicial.</p>
+        <a class="button button-primary" th:href="@{/}">Voltar ao painel inicial</a>
+    </main>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# Variáveis de ambiente locais (mantenha apenas .env.example no Git)
+.env
+.env.*
+!.env.example
+
+# Arquivos de sistema operacional e editores
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

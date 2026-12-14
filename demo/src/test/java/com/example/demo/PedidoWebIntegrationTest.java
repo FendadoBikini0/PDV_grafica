@@ -96,7 +96,7 @@ class PedidoWebIntegrationTest {
 
         Pedido pedido = new Pedido();
         pedido.setNumero("PED-OS-INT-01");
-        pedido.setData(LocalDateTime.now());
+        pedido.setData(LocalDateTime.of(2026, 12, 14, 11, 30));
         pedido.setStatus("ABERTO");
         pedido.setCliente(cliente);
         pedido.setResponsavel(funcionario);
@@ -150,6 +150,7 @@ class PedidoWebIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("ordem-servico"))
                 .andExpect(content().string(containsString("PED-OS-INT-01")))
+                .andExpect(content().string(containsString("14/12/2026 11:30")))
                 .andExpect(content().string(containsString("Cliente OS Teste")))
                 .andExpect(content().string(containsString("Responsavel OS Teste")))
                 .andExpect(content().string(containsString("Cartao de Visita")))
