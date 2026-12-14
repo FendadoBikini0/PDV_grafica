@@ -2,117 +2,97 @@
 
 ## 1. Visão geral
 
-O DigitalVX é uma aplicação web desenvolvida em Java com Spring Boot para apoiar a gestão de uma gráfica. O sistema reúne cadastros, gerenciamento de pedidos, controle de estoque, autenticação de usuários e registro financeiro.
+O DigitalVX é uma aplicação web monolítica em camadas desenvolvida em **Java 21** com **Spring Boot 4.1.1** para apoiar a rotina operacional de uma gráfica. A arquitetura separa explicitamente interface web, roteamento HTTP, regras de negócio transacionais, acesso a dados e persistência relacional.
 
-A arquitetura separa a interface web, o processamento das requisições, as regras de negócio, o acesso aos dados e a persistência no banco de dados.
+---
 
 ## 2. Tecnologias e responsabilidades
 
-- **Java 21:** linguagem de desenvolvimento.
-- **Spring Boot:** estrutura principal da aplicação.
-- **Spring MVC:** gerenciamento das requisições HTTP.
-- **Spring Data JPA e Hibernate:** persistência e mapeamento objeto-relacional.
-- **PostgreSQL:** banco de dados da aplicação.
-- **Spring Security:** autenticação e controle de acesso.
-- **Thymeleaf, HTML e CSS:** construção e apresentação das páginas web.
-- **Maven:** gerenciamento de dependências, compilação e testes.
-- **JUnit e Spring Boot Test:** testes automatizados.
-- **H2:** banco de dados utilizado nos testes.
+| Tecnologia | Responsabilidade |
+|---|---|
+| **Java 21** | Linguagem principal da aplicação |
+| **Spring Boot 4.1.1 / Spring MVC** | Configuração, injeção de dependências e roteamento web |
+| **Spring Data JPA / Hibernate 7** | Mapeamento objeto-relacional, consultas e transações |
+| **PostgreSQL 16** | Banco de dados relacional da aplicação (local ou via Docker Compose) |
+| **Spring Security** | Autenticação por formulário, BCrypt, CSRF e controle de acesso por perfil |
+| **Thymeleaf, HTML5 e CSS3** | Renderização server-side, Ordem de Serviço imprimível e fragmentos compartilhados |
+| **Lombok** | Redução de código repetitivo (getters, setters e construtores) |
+| **Maven Wrapper (`mvnw`)** | Padronização de build e dependências |
+| **JUnit 5, Mockito, MockMvc, H2, JaCoCo** | Testes automatizados e relatório de cobertura |
+| **GitHub Actions** | Pipeline de Integração Contínua (CI) |
 
-## 3. Organização da aplicação
+---
 
-### Controllers
+## 3. Organização em camadas (`com.example.demo`)
 
-Recebem as requisições do navegador, interagem com os serviços ou repositórios e retornam as páginas correspondentes.
+### `config/` — Segurança e inicialização
+- `SecurityConfig`: configura `BCryptPasswordEncoder`, `DaoAuthenticationProvider`, rotas públicas (`/login`, `/css/**`, `/js/**`, `/images/**`), restrição de `/usuarios/**` ao perfil `ADMINISTRADOR` e proteção CSRF.
+- `AdminInitializer`: `CommandLineRunner` que aciona o `AdminBootstrapService` quando as variáveis `ADMIN_*` estão configuradas e não existem usuários cadastrados.
 
-Principais classes:
-- `HomeController`: painel inicial e indicadores.
-- `ClienteController`: gerenciamento de clientes.
-- `FuncionarioController`: gerenciamento de funcionários.
-- `ProdutoController`: gerenciamento de produtos.
-- `ServicoController`: gerenciamento de serviços.
-- `PedidoController`: criação e acompanhamento de pedidos.
-- `EstoqueController`: consulta das quantidades disponíveis.
-- `FinanceiroController`: registro e consulta de movimentações financeiras.
-- `UsuarioController`: gerenciamento de usuários.
+### `controller/` — Controladores web (10 classes)
+Recebem requisições HTTP, validam entradas de formulário, delegam regras complexas aos serviços e retornam views Thymeleaf ou redirecionamentos com flash attributes:
+- `HomeController`: painel inicial e contadores gerais.
 - `LoginController`: página de autenticação.
+- `ClienteController`, `FuncionarioController`, `ProdutoController`, `ServicoController`: cadastros base, edições e exclusões/desativações protegidas.
+- `EstoqueController`: consulta de saldos e alertas de estoque baixo/zerado.
+- `PedidoController`: listagem, criação, edição (`?editar={id}`), avanço de status, entrega, exclusão e visualização da Ordem de Serviço (`/{id}/os`).
+- `FinanceiroController`: indicadores mensais, lançamentos manuais, histórico recente e relatório por período.
+- `UsuarioController`: cadastro e listagem de usuários (restrito a `ADMINISTRADOR`).
 
-### Services
+### `service/` — Regras de negócio transacionais
+- `PedidoService`: validações de domínio, cálculo de total com desconto, transições de status, baixa atômica de estoque na entrega e estorno de estoque na exclusão de pedidos entregues.
+- `MovimentacaoFinanceiraService`: validação de lançamentos manuais, indicadores do mês atual, listagem recente e consultas por período.
+- `UsuarioService`, `UsuarioDetailsService` e `AdminBootstrapService`: cadastro de contas com BCrypt, carregamento de credenciais para o Spring Security e bootstrap do administrador inicial.
 
-Concentram regras de negócio e operações que precisam de validações específicas.
+### `repository/` — Acesso a dados
+Interfaces Spring Data JPA (`ClienteRepository`, `FuncionarioRepository`, `ProdutoRepository`, `ServicoRepository`, `PedidoRepository`, `ItemPedidoRepository`, `UsuarioRepository`, `MovimentacaoFinanceiraRepository`).
 
-Principais classes:
-- `PedidoService`: validação de pedidos, transições de status e baixa de estoque na entrega.
-- `MovimentacaoFinanceiraService`: registro e consulta de entradas e saídas financeiras.
-- `UsuarioService`: operações relacionadas aos usuários.
-- `UsuarioDetailsService`: carregamento dos usuários para autenticação.
-- `AdminBootstrapService`: inicialização do primeiro administrador conforme a configuração do ambiente.
+Para manter `spring.jpa.open-in-view=false` com desempenho e sem `LazyInitializationException`, consultas críticas de `PedidoRepository` utilizam `@EntityGraph` (`findAllByOrderByDataDesc` e `findComDetalhesById`) e consulta dedicada `possuiPagamentos` para evitar `MultipleBagFetchException`.
 
-### Repositories
+### `entity/` e `dto/`
+- **Entidades:** `Pessoa`, `Cliente`, `Funcionario`, `Produto`, `Servico`, `Pedido`, `ItemPedido`, `Pagamento`, `Usuario` e `MovimentacaoFinanceira` (além dos enums `Perfil` e `TipoMovimentacao`).
+- **DTOs:** `PedidoForm` (incluindo itens e desconto) e `UsuarioForm`.
 
-Realizam consultas e operações de persistência utilizando Spring Data JPA.
+### `resources/templates/` — Interface web
+Templates Thymeleaf utilizando layout compartilhado em `fragments/layout.html` (`sidebar` com controle de exibição por perfil e `footer`), template dedicado de impressão `ordem-servico.html` e páginas amigáveis de erro em `templates/error/` (`403.html`, `404.html` e `500.html`).
 
-Exemplos:
-- `ClienteRepository`
-- `FuncionarioRepository`
-- `ProdutoRepository`
-- `ServicoRepository`
-- `PedidoRepository`
-- `ItemPedidoRepository`
-- `UsuarioRepository`
-- `MovimentacaoFinanceiraRepository`
-
-### Entidades e DTOs
-
-As entidades representam os dados persistidos, enquanto os DTOs transportam dados recebidos pelos formulários sem expor diretamente toda a estrutura das entidades.
-
-Entre as entidades estão `Pessoa`, `Cliente`, `Funcionario`, `Produto`, `Servico`, `Pedido`, `ItemPedido`, `Pagamento`, `Usuario` e `MovimentacaoFinanceira`.
-
-O projeto também utiliza `PedidoForm` e `UsuarioForm` para receber dados de formulários.
-
-### Interface web
-
-As páginas são implementadas com Thymeleaf, HTML e CSS. Os templates apresentam formulários, tabelas, indicadores e opções de navegação.
+---
 
 ## 4. Fluxo de uma requisição
 
 ```mermaid
 flowchart LR
-    Browser["Navegador"] --> Security["Spring Security"]
+    Browser["Navegador"] --> Security["Spring Security (Login, RBAC, CSRF)"]
     Security --> Controller["Controllers (Spring MVC)"]
-    Controller --> Service["Services (Regras de negócio)"]
+    Controller --> Service["Services (@Transactional)"]
     Controller --> Repo["Repositories (Spring Data JPA)"]
     Service --> Repo
-    Repo --> DB[("PostgreSQL / H2")]
+    Repo --> DB[("PostgreSQL 16 / H2")]
     Controller --> View["Templates Thymeleaf"]
     View --> Browser
 ```
 
-1. O usuário acessa uma página pelo navegador.
-2. O Spring Security verifica a autenticação e as permissões aplicáveis.
-3. A requisição chega ao controller correspondente.
-4. O controller executa a operação necessária, utilizando serviços e repositórios.
-5. O Spring Data JPA e o Hibernate realizam as operações no PostgreSQL.
-6. O resultado é apresentado ao usuário por meio das páginas Thymeleaf (com layout compartilhado em `templates/fragments/layout.html`).
+1. O navegador envia uma requisição HTTP.
+2. O Spring Security valida sessão, perfil de acesso e token CSRF (em operações `POST`).
+3. O controller trata os parâmetros e aciona serviços e/ou repositórios.
+4. O Spring Data JPA / Hibernate executa as operações no PostgreSQL com carregamento controlado (`@EntityGraph` e `open-in-view=false`).
+5. O Thymeleaf renderiza a página HTML final (ou página de erro customizada `403`/`404`/`500`).
 
-## 5. Persistência e regras de negócio
+---
 
-As entidades são mapeadas para o banco relacional por meio do Jakarta Persistence (JPA).
+## 5. Segurança e configuração
 
-No fluxo de pedidos, os produtos e serviços são registrados como itens. Os pedidos percorrem os estados `ABERTO`, `EM PRODUÇÃO`, `PRONTO` e `ENTREGUE`. A baixa do estoque ocorre na entrega, após a validação da disponibilidade dos produtos. Serviços não afetam o estoque.
+- Autenticação baseada em sessão com formulário customizado (`/login`) e logout via `POST /logout`.
+- Senhas cifradas com BCrypt e credenciais de banco/admin fornecidas via variáveis de ambiente.
+- `server.error.include-stacktrace=never` configurado em `application-example.properties` para não expor detalhes internos em páginas de erro.
+- `.gitignore` na raiz e em `demo/` impedindo versionamento acidental de `.env` e `application.properties`.
 
-O módulo financeiro permite registrar manualmente entradas e saídas, consultar o histórico e gerar relatórios por período.
+---
 
-## 6. Segurança
+## 6. Evolução prevista
 
-A aplicação utiliza Spring Security para autenticação por formulário e controle de acesso por perfil. As senhas dos usuários são armazenadas com hash BCrypt. O acesso à área de usuários é restrito ao perfil `ADMINISTRADOR`.
-
-As credenciais do banco de dados e os dados utilizados para a criação inicial do administrador são configurados por variáveis de ambiente.
-
-## 7. Estado atual
-
-A arquitetura atende aos módulos de cadastros, pedidos, estoque, autenticação e controle financeiro implementados nesta versão acadêmica. O projeto possui testes automatizados para partes dos controllers, repositories e services.
-
-## 8. Evolução prevista
-
-A arquitetura poderá ser ampliada em versões futuras com novas funcionalidades, melhorias de segurança, relatórios e integrações, mantendo a separação de responsabilidades existente.
+Para implantação em ambiente produtivo, a arquitetura está preparada para evoluir com:
+- Migrações versionadas de banco com **Flyway** (substituindo `ddl-auto=update` por `validate`).
+- Containerização completa da aplicação com **Dockerfile multi-stage** e **Spring Boot Actuator** (`/actuator/health`).
+- Integração automática entre `Pagamento` e `MovimentacaoFinanceira` (utilizando `origem` e `referencia_id` já modelados).
+- Controle de concorrência otimista (`@Version`) no saldo de estoque de `Produto`.

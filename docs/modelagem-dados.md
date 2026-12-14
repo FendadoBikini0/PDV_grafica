@@ -2,57 +2,32 @@
 
 ## 1. Visão geral
 
-O modelo de dados do DigitalVX utiliza o paradigma relacional, com entidades Java mapeadas para o PostgreSQL por meio do Jakarta Persistence (JPA) e do Hibernate.
+O modelo de dados do DigitalVX segue o paradigma relacional, com entidades Java mapeadas para o PostgreSQL via **Jakarta Persistence (JPA)** e **Hibernate 7**. O esquema possui **10 tabelas** cobrindo pessoas, clientes, funcionários, usuários, produtos, serviços, pedidos, itens de pedido, pagamentos e movimentações financeiras.
 
-O modelo contempla pessoas, clientes, funcionários, produtos, serviços, pedidos, itens de pedido, usuários e movimentações financeiras.
+---
 
 ## 2. Descrição das entidades
 
-### Pessoa
+| Entidade | Tabela | Descrição |
+|---|---|---|
+| `Pessoa` | `pessoas` | Classe abstrata base com atributos comuns: `id`, `nome`, `email` e `numero` (telefone). |
+| `Cliente` | `clientes` | Especialização de `Pessoa` representando clientes da gráfica e seu histórico de pedidos. |
+| `Funcionario` | `funcionarios` | Especialização de `Pessoa` representando colaboradores responsáveis pelos pedidos. |
+| `Usuario` | `usuarios` | Conta de acesso ao sistema (`login` único, `senha` em hash BCrypt, `perfil` e vínculo 1:1 com `Funcionario`). |
+| `Produto` | `produtos` | Item físico comercializado (`nome`, `codigo`, `preco`, `estoque` e flag `ativo` para desativação lógica). |
+| `Servico` | `servicos` | Serviço oferecido pela gráfica (`tipo`, `preco` e `descricao`), sem controle de estoque. |
+| `Pedido` | `pedidos` | Pedido registrado (`numero` único, `data`, `status`, `desconto`, `total`, `cliente` e `responsavel`). |
+| `ItemPedido` | `itens_pedido` | Item do pedido (`quantidade`, `preco_unitario`, referência a `produto` **ou** `servico`). |
+| `Pagamento` | `pagamentos` | Entidade preparada para registros de pagamento vinculados a pedidos (`valor`, `data`, `forma`). |
+| `MovimentacaoFinanceira` | `movimentacoes_financeiras` | Registro financeiro (`descricao`, `categoria`, `tipo`, `valor`, `data`, `origem`, `referencia_id`) com restrição única `(origem, referencia_id)`. |
 
-Classe base para informações comuns de pessoas cadastradas, como nome, e-mail e telefone.
+Enums do domínio:
+- `Perfil`: `ADMINISTRADOR`, `ATENDENTE`.
+- `TipoMovimentacao`: `ENTRADA`, `SAIDA`.
 
-### Cliente
+---
 
-Representa o cliente da gráfica. Herda os atributos de `Pessoa` e pode estar associado a vários pedidos.
-
-### Funcionario
-
-Representa o funcionário cadastrado no sistema e associado aos pedidos sob sua responsabilidade.
-
-### Produto
-
-Representa um item físico comercializado pela gráfica. Possui nome, código, preço e quantidade em estoque.
-
-### Servico
-
-Representa um serviço oferecido pela gráfica, contendo tipo, preço e descrição. Não possui estoque próprio.
-
-### Pedido
-
-Representa um pedido registrado no sistema. Contém número, data, status, total, cliente e funcionário responsável.
-
-### ItemPedido
-
-Representa um produto ou serviço incluído em um pedido. Armazena quantidade e preço unitário, permitindo calcular o subtotal do item.
-
-### Pagamento
-
-Entidade presente no projeto para representar informações de pagamento associadas a pedidos. Não deve ser confundida com o módulo financeiro implementado, que registra movimentações manuais de entradas e saídas.
-
-### Usuario
-
-Representa uma conta de acesso ao sistema. Armazena informações de autenticação e o perfil de acesso, que pode ser `ADMINISTRADOR` ou `ATENDENTE`.
-
-### MovimentacaoFinanceira
-
-Representa uma movimentação financeira registrada manualmente. Armazena informações como descrição, categoria, tipo, valor e data.
-
-### Perfil e TipoMovimentacao
-
-`Perfil` define os perfis de acesso disponíveis. `TipoMovimentacao` identifica se uma movimentação financeira é uma `ENTRADA` ou uma `SAIDA`.
-
-## 3. Relacionamentos
+## 3. Diagrama Entidade-Relacionamento
 
 ```mermaid
 erDiagram
@@ -65,6 +40,14 @@ erDiagram
     PRODUTO ||--o{ ITEM_PEDIDO : referencia
     SERVICO ||--o{ ITEM_PEDIDO : referencia
     PEDIDO ||--o{ PAGAMENTO : recebe
+    PEDIDO {
+        bigint id PK
+        varchar numero UK
+        timestamp data
+        varchar status
+        numeric desconto
+        numeric total
+    }
     MOVIMENTACAO_FINANCEIRA {
         bigint id PK
         varchar descricao
@@ -77,36 +60,20 @@ erDiagram
     }
 ```
 
-- `Cliente` e `Funcionario` são especializações de `Pessoa`.
-- Um cliente pode possuir vários pedidos.
-- Um funcionário pode ser responsável por vários pedidos.
-- Um pedido pode conter vários itens de pedido.
-- Cada item de pedido pertence a um pedido.
-- Cada item de pedido está associado a um produto ou a um serviço.
-- Um produto pode aparecer em vários itens de pedido.
-- Um serviço pode aparecer em vários itens de pedido.
-- A entidade `Usuario` mantém os dados de acesso e o perfil de segurança.
-- As movimentações financeiras são registradas de forma independente dos pedidos nesta versão.
+### Relacionamentos principais
+- `Cliente` e `Funcionario` herdam de `Pessoa`.
+- Um `Funcionario` pode possuir no máximo um `Usuario` (`@OneToOne` obrigatório no lado de `Usuario`).
+- Um `Cliente` pode realizar vários `Pedido`s; um `Funcionario` pode ser responsável por vários `Pedido`s.
+- Um `Pedido` contém um ou mais `ItemPedido`s (`cascade = ALL`, `orphanRemoval = true`).
+- Cada `ItemPedido` referencia exatamente um `Produto` **ou** um `Servico` (validado em `@PrePersist`/`@PreUpdate` e em `PedidoService`).
+- `MovimentacaoFinanceira` opera de forma independente dos pedidos nesta versão (lançamentos manuais com `origem = "MANUAL"`), já possuindo estrutura para futura integração automática.
 
-A entidade `Pagamento` existe no código, mas seu uso efetivo no fluxo de vendas deve ser distinguido das movimentações financeiras manuais.
+---
 
-## 4. Regras de integridade e negócio
+## 4. Regras de integridade e estratégia de carregamento
 
-- O número do pedido deve ser único.
-- Um pedido deve possuir itens válidos.
-- A quantidade de cada item deve ser maior que zero.
-- O preço unitário do item é obtido do cadastro correspondente, não confiado ao valor enviado pelo formulário.
-- O subtotal corresponde à quantidade multiplicada pelo preço unitário.
-- O total do pedido corresponde à soma dos subtotais.
-- Cada item deve estar associado a um produto ou serviço, nunca a ambos simultaneamente nem a nenhum deles.
-- A entrega do pedido só pode ocorrer quando seu status for `PRONTO`.
-- A baixa de estoque ocorre na entrega e somente após a validação da disponibilidade.
-- Itens de serviço não geram baixa de estoque.
-- Senhas de usuários são armazenadas com hash BCrypt.
-- Movimentações financeiras são classificadas como entradas ou saídas e possuem valor e data.
-
-## 5. Observações
-
-A entidade `ItemPedido` permite registrar quantidades e preços praticados em cada venda, evitando que alterações posteriores no catálogo modifiquem os valores históricos dos itens já registrados.
-
-A modelagem deve ser mantida alinhada às anotações e aos relacionamentos efetivamente declarados nas entidades Java.
+- **Unicidade:** `Pedido.numero`, `Usuario.login`, `Usuario.funcionario_id` e o par `(origem, referencia_id)` em `MovimentacaoFinanceira`.
+- **Histórico de preços:** `ItemPedido.precoUnitario` armazena o valor vigente no momento do pedido, evitando que alterações futuras no catálogo alterem pedidos antigos.
+- **Cálculo de total com desconto:** `subtotal = soma(quantidade * precoUnitario)` e `total = subtotal - desconto`, com `0 <= desconto <= subtotal`.
+- **Integridade de estoque:** baixa executada somente na entrega (`PRONTO` → `ENTREGUE`) após validar saldo de todos os produtos; estorno automático caso um pedido entregue sem pagamentos seja excluído.
+- **Carregamento `LAZY` e `@EntityGraph`:** associações `@ManyToOne` e `@OneToMany` de `Pedido` e `ItemPedido` utilizam `FetchType.LAZY`. Com `spring.jpa.open-in-view=false`, `PedidoRepository` carrega explicitamente os grafos necessários em cada operação (`findAllByOrderByDataDesc` e `findComDetalhesById`), evitando consultas N+1 e `LazyInitializationException`.

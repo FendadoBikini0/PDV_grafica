@@ -15,7 +15,7 @@ rectangle "Sistema DigitalVX" {
   usecase "Gerenciar produtos" as UC5
   usecase "Consultar estoque" as UC6
   usecase "Gerenciar serviços" as UC7
-  usecase "Registrar e acompanhar pedidos" as UC8
+  usecase "Registrar, editar, acompanhar pedidos\ne emitir Ordem de Serviço" as UC8
   usecase "Registrar movimentações\ne consultar relatórios financeiros" as UC9
   usecase "Gerenciar usuários" as UC10
 }

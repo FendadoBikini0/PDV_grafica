@@ -36,6 +36,7 @@ class Pedido {
   - numero: String
   - data: LocalDateTime
   - status: String
+  - desconto: BigDecimal
   - total: BigDecimal
   + calcularTotal(): BigDecimal
   + adicionarItem(item: ItemPedido)
